@@ -16,6 +16,11 @@ interface OnlineGameBoardProps {
   onLeave: () => void
 }
 
+function playerInitial(name: string): string {
+  const trimmed = name.trim()
+  return (trimmed[0] ?? '?').toUpperCase()
+}
+
 export function OnlineGameBoard({
   view,
   onPlayCard,
@@ -30,6 +35,7 @@ export function OnlineGameBoard({
   const [now, setNow] = useState(Date.now())
   const [penaltyAnim, setPenaltyAnim] = useState(false)
   const [penaltyName, setPenaltyName] = useState('')
+  const [penaltyCount, setPenaltyCount] = useState(1)
   const lastPenaltySeq = useRef(0)
   const wasMyTurn = useRef(false)
 
@@ -52,6 +58,7 @@ export function OnlineGameBoard({
     lastPenaltySeq.current = pe.seq
     const player = view.players.find((p) => p.id === pe.playerId)
     setPenaltyName(player?.name ?? 'Spelare')
+    setPenaltyCount(pe.count)
     setPenaltyAnim(true)
     if (player?.isYou) vibratePenalty()
   }, [view.penaltyEvent, view.players])
@@ -63,14 +70,29 @@ export function OnlineGameBoard({
   const timerPct = view.isMyTurn ? Math.max(0, Math.min(100, (timeRemaining / timeLimit) * 100)) : 0
   const urgent = view.isMyTurn && timeRemaining <= 1
   const currentPlayer = view.players[view.currentPlayerIndex]
+  const mustTakeTwo = view.drawStack > 0 && view.isMyTurn
 
   return (
     <section className={`game-board online-board ${view.isMyTurn ? 'my-turn-board' : ''}`}>
       {view.isMyTurn && view.phase === 'playing' && <div className="turn-glow-frame" aria-hidden />}
 
       <div className="online-top-bar">
-        <span className="room-code-small">Rum {view.roomCode}</span>
-        <button type="button" className="btn ghost small" onClick={onLeave}>
+        <div className="players-initials" aria-label="Spelare">
+          {view.players.map((player, index) => {
+            const isActive = index === view.currentPlayerIndex
+            const atRisk = player.score >= WINNING_SCORE - 80
+            return (
+              <div
+                key={player.id}
+                className={`player-initial ${isActive ? 'active' : ''} ${player.isYou ? 'you' : ''} ${atRisk ? 'at-risk' : ''}`}
+                title={`${player.name} · ${player.handCount} kort · ${player.score} p`}
+              >
+                {playerInitial(player.name)}
+              </div>
+            )
+          })}
+        </div>
+        <button type="button" className="btn ghost small leave-btn" onClick={onLeave}>
           Lämna
         </button>
       </div>
@@ -78,81 +100,69 @@ export function OnlineGameBoard({
       {view.isMyTurn && view.phase === 'playing' && (
         <div className="your-turn-banner">
           <span className="pulse-dot" />
-          DIN TUR — lägg inom {timeLimit} s
+          DIN TUR · {timeRemaining.toFixed(1)} s
         </div>
       )}
 
-      <div className="status-bar">
-        <p className="game-message">{view.message}</p>
-        {view.isMyTurn && view.phase === 'playing' && (
-          <div className={`timer ${urgent ? 'urgent' : ''}`}>
-            <div className="timer-fill" style={{ width: `${timerPct}%` }} />
-            <span>{timeRemaining.toFixed(1)} s</span>
+      <div className="board-main">
+        <div className="status-bar">
+          <p className="game-message">{view.message}</p>
+          {view.isMyTurn && view.phase === 'playing' && (
+            <div className={`timer ${urgent ? 'urgent' : ''}`}>
+              <div className="timer-fill" style={{ width: `${timerPct}%` }} />
+              <span>{timeRemaining.toFixed(1)} s</span>
+            </div>
+          )}
+        </div>
+
+        <div className="table-center">
+          <div className="pile draw-pile">
+            <CardView card={{ id: 'back', suit: 'spades', rank: 'A', deckIndex: 0 }} faceDown />
+            <span className="pile-count">{view.drawPileCount}</span>
           </div>
+
+          <div className="pile discard-pile">
+            {top && <CardView card={top} />}
+            {view.activeSuit && top?.rank === '8' && (
+              <p className="active-suit">
+                {SUIT_SYMBOLS[view.activeSuit]} {SUIT_LABELS[view.activeSuit]}
+              </p>
+            )}
+            {view.drawStack > 0 && (
+              <p className="draw-stack">+{view.drawStack} straffkort</p>
+            )}
+          </div>
+
+          <div className="direction-indicator">
+            {view.direction === 1 ? '↻' : '↺'}
+          </div>
+        </div>
+
+        {view.canAct ? (
+          <div className="action-bar">
+            <button type="button" className="btn secondary" onClick={onDraw}>
+              {mustTakeTwo ? `Plocka ${view.drawStack} straffkort` : 'Plocka kort'}
+            </button>
+            {!mustTakeTwo && (
+              <button type="button" className="btn gabond" onClick={onGabond}>
+                Gabond
+              </button>
+            )}
+          </div>
+        ) : (
+          <p className="wait-turn">
+            {view.phase === 'playing' && currentPlayer && !currentPlayer.isYou
+              ? `${currentPlayer.name}s tur`
+              : ''}
+          </p>
         )}
       </div>
-
-      <div className="players-ring">
-        {view.players.map((player, index) => {
-          const isActive = index === view.currentPlayerIndex
-          const atRisk = player.score >= WINNING_SCORE - 80
-          return (
-            <div
-              key={player.id}
-              className={`player-chip ${isActive ? 'active turn-active' : ''} ${atRisk ? 'at-risk' : ''} ${player.isYou ? 'you' : ''}`}
-            >
-              {isActive && <span className="turn-arrow" aria-hidden>▼</span>}
-              <span className="player-name">{player.name}{player.isYou ? ' · du' : ''}</span>
-              <span className="player-meta">{player.handCount} kort</span>
-              <span className="player-score">{player.score} p</span>
-              {isActive && <span className="turn-badge">Spelar nu</span>}
-            </div>
-          )
-        })}
-      </div>
-
-      <div className="table-center">
-        <div className="pile draw-pile">
-          <CardView card={{ id: 'back', suit: 'spades', rank: 'A', deckIndex: 0 }} faceDown />
-          <span className="pile-count">{view.drawPileCount}</span>
-        </div>
-
-        <div className="pile discard-pile">
-          {top && <CardView card={top} />}
-          {view.activeSuit && (
-            <p className="active-suit">
-              Aktiv färg: {SUIT_SYMBOLS[view.activeSuit]} {SUIT_LABELS[view.activeSuit]}
-            </p>
-          )}
-          {view.drawStack > 0 && <p className="draw-stack">+{view.drawStack} att plocka</p>}
-        </div>
-
-        <div className="direction-indicator">
-          {view.direction === 1 ? '↻ Medurs' : '↺ Moturs'}
-        </div>
-      </div>
-
-      {view.canAct ? (
-        <div className="action-bar">
-          <button type="button" className="btn secondary" onClick={onDraw}>
-            {view.drawStack > 0 ? `Plocka ${view.drawStack}` : 'Plocka kort'}
-          </button>
-          <button type="button" className="btn gabond" onClick={onGabond}>
-            Gabond
-          </button>
-        </div>
-      ) : (
-        <p className="wait-turn">
-          {view.phase === 'playing' && currentPlayer
-            ? `${currentPlayer.isYou ? 'Du' : currentPlayer.name} — det är ${currentPlayer.isYou ? 'din' : 'hennes/hans'} tur…`
-            : ''}
-        </p>
-      )}
 
       <CardHand
         cards={view.myHand}
         onPlay={onPlayCard}
         disabled={!view.canAct || view.pendingSuitChoice}
+        drawStack={view.drawStack}
       />
 
       {view.pendingSuitChoice && (
@@ -162,7 +172,7 @@ export function OnlineGameBoard({
       <PenaltyAnimation
         show={penaltyAnim}
         playerName={penaltyName}
-        count={view.penaltyEvent?.count ?? 1}
+        count={penaltyCount}
         onDone={onPenaltyDone}
       />
     </section>

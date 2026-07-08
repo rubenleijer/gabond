@@ -1,18 +1,17 @@
 import type { Card, Rank, Suit } from '../game/types'
 import { SUIT_SYMBOLS } from '../game/types'
 
-/** Normaliserade [x, y] positioner (0–1) för pipor på kortet */
 const PIP_POSITIONS: Record<number, Array<[number, number]>> = {
-  1: [[0.5, 0.5]],
-  2: [[0.5, 0.22], [0.5, 0.78]],
-  3: [[0.5, 0.18], [0.5, 0.5], [0.5, 0.82]],
-  4: [[0.28, 0.22], [0.72, 0.22], [0.28, 0.78], [0.72, 0.78]],
-  5: [[0.28, 0.22], [0.72, 0.22], [0.5, 0.5], [0.28, 0.78], [0.72, 0.78]],
-  6: [[0.28, 0.2], [0.72, 0.2], [0.28, 0.5], [0.72, 0.5], [0.28, 0.8], [0.72, 0.8]],
-  7: [[0.28, 0.18], [0.72, 0.18], [0.5, 0.34], [0.28, 0.5], [0.72, 0.5], [0.28, 0.82], [0.72, 0.82]],
-  8: [[0.28, 0.16], [0.72, 0.16], [0.28, 0.38], [0.72, 0.38], [0.28, 0.62], [0.72, 0.62], [0.28, 0.84], [0.72, 0.84]],
-  9: [[0.28, 0.15], [0.72, 0.15], [0.28, 0.35], [0.72, 0.35], [0.5, 0.5], [0.28, 0.65], [0.72, 0.65], [0.28, 0.85], [0.72, 0.85]],
-  10: [[0.28, 0.14], [0.72, 0.14], [0.5, 0.27], [0.28, 0.4], [0.72, 0.4], [0.28, 0.6], [0.72, 0.6], [0.5, 0.73], [0.28, 0.86], [0.72, 0.86]],
+  1: [[0.5, 0.52]],
+  2: [[0.5, 0.24], [0.5, 0.76]],
+  3: [[0.5, 0.2], [0.5, 0.5], [0.5, 0.8]],
+  4: [[0.32, 0.24], [0.68, 0.24], [0.32, 0.76], [0.68, 0.76]],
+  5: [[0.32, 0.24], [0.68, 0.24], [0.5, 0.5], [0.32, 0.76], [0.68, 0.76]],
+  6: [[0.32, 0.22], [0.68, 0.22], [0.32, 0.5], [0.68, 0.5], [0.32, 0.78], [0.68, 0.78]],
+  7: [[0.32, 0.18], [0.68, 0.18], [0.5, 0.34], [0.32, 0.5], [0.68, 0.5], [0.32, 0.82], [0.68, 0.82]],
+  8: [[0.32, 0.16], [0.68, 0.16], [0.32, 0.38], [0.68, 0.38], [0.32, 0.62], [0.68, 0.62], [0.32, 0.84], [0.68, 0.84]],
+  9: [[0.32, 0.15], [0.68, 0.15], [0.32, 0.35], [0.68, 0.35], [0.5, 0.5], [0.32, 0.65], [0.68, 0.65], [0.32, 0.85], [0.68, 0.85]],
+  10: [[0.32, 0.14], [0.68, 0.14], [0.5, 0.28], [0.32, 0.42], [0.68, 0.42], [0.32, 0.58], [0.68, 0.58], [0.5, 0.72], [0.32, 0.86], [0.68, 0.86]],
 }
 
 function pipCount(rank: Rank): number {
@@ -28,38 +27,45 @@ function rankLabel(rank: Rank): string {
   return rank
 }
 
+function faceTitle(rank: 'J' | 'Q' | 'K'): string {
+  if (rank === 'J') return 'KNEKT'
+  if (rank === 'Q') return 'DAM'
+  return 'KUNG'
+}
+
 function FaceFigure({ rank, suit }: { rank: 'J' | 'Q' | 'K'; suit: Suit }) {
   const red = suit === 'hearts' || suit === 'diamonds'
-  const color = red ? '#c0392b' : '#1a1a1a'
 
   return (
-    <svg viewBox="0 0 100 140" className="face-figure" aria-hidden>
-      <ellipse cx="50" cy="28" rx="22" ry="24" fill={color} opacity="0.15" />
-      <circle cx="50" cy="26" r="16" fill={color} />
-      {rank === 'K' && (
-        <>
-          <path d="M34 48 L50 38 L66 48 L62 120 L38 120 Z" fill={color} />
-          <polygon points="50,8 56,22 42,22" fill="#e8c872" />
-        </>
-      )}
-      {rank === 'Q' && (
-        <>
-          <path d="M36 50 Q50 42 64 50 L60 118 Q50 125 40 118 Z" fill={color} />
-          <ellipse cx="38" cy="22" rx="8" ry="12" fill={color} transform="rotate(-20 38 22)" />
-          <ellipse cx="62" cy="22" rx="8" ry="12" fill={color} transform="rotate(20 62 22)" />
-        </>
-      )}
-      {rank === 'J' && (
-        <>
-          <path d="M38 48 L50 40 L62 48 L58 115 L42 115 Z" fill={color} />
-          <circle cx="62" cy="55" r="6" fill="none" stroke={color} strokeWidth="2" />
-          <line x1="62" y1="55" x2="72" y2="45" stroke={color} strokeWidth="2" />
-        </>
-      )}
-      <text x="50" y="132" textAnchor="middle" fontSize="11" fill={color} fontWeight="700">
-        {SUIT_SYMBOLS[suit]}
-      </text>
-    </svg>
+    <div className={`face-card-inner ${red ? 'red' : 'black'}`}>
+      <div className="face-title">{faceTitle(rank)}</div>
+      <div className="face-suit-large">{SUIT_SYMBOLS[suit]}</div>
+      <svg viewBox="0 0 100 120" className="face-figure" aria-hidden>
+        {rank === 'K' && (
+          <>
+            <circle cx="50" cy="32" r="18" fill="currentColor" />
+            <path d="M32 52 L50 42 L68 52 L64 108 L36 108 Z" fill="currentColor" />
+            <polygon points="50,10 58,26 42,26" fill="#d4af37" />
+          </>
+        )}
+        {rank === 'Q' && (
+          <>
+            <circle cx="50" cy="32" r="18" fill="currentColor" />
+            <path d="M34 54 Q50 46 66 54 L62 106 Q50 114 38 106 Z" fill="currentColor" />
+            <ellipse cx="36" cy="24" rx="10" ry="14" fill="currentColor" />
+            <ellipse cx="64" cy="24" rx="10" ry="14" fill="currentColor" />
+          </>
+        )}
+        {rank === 'J' && (
+          <>
+            <circle cx="50" cy="32" r="18" fill="currentColor" />
+            <path d="M36 54 L50 46 L64 54 L60 104 L40 104 Z" fill="currentColor" />
+            <line x1="66" y1="58" x2="78" y2="46" stroke="currentColor" strokeWidth="3" />
+            <circle cx="66" cy="58" r="7" fill="none" stroke="currentColor" strokeWidth="2.5" />
+          </>
+        )}
+      </svg>
+    </div>
   )
 }
 
@@ -73,12 +79,13 @@ export function CardFace({ card }: CardFaceProps) {
   const count = pipCount(rank)
   const isFace = rank === 'J' || rank === 'Q' || rank === 'K'
   const positions = PIP_POSITIONS[count] ?? []
+  const displayRank = rank === '10' ? '10' : rank
 
   return (
     <div className={`card-face ${red ? 'red' : 'black'}`}>
       <div className="card-corner top">
-        <span className="corner-rank">{rank}</span>
-        <span className="corner-suit">{SUIT_SYMBOLS[suit]}</span>
+        <span className="corner-rank">{displayRank}</span>
+        <span className="corner-suit" aria-hidden>{SUIT_SYMBOLS[suit]}</span>
       </div>
 
       <div className="card-body">
@@ -91,6 +98,7 @@ export function CardFace({ card }: CardFaceProps) {
                 key={i}
                 className="pip"
                 style={{ left: `${x * 100}%`, top: `${y * 100}%` }}
+                aria-hidden
               >
                 {SUIT_SYMBOLS[suit]}
               </span>
@@ -100,8 +108,8 @@ export function CardFace({ card }: CardFaceProps) {
       </div>
 
       <div className="card-corner bottom">
-        <span className="corner-rank">{rank}</span>
-        <span className="corner-suit">{SUIT_SYMBOLS[suit]}</span>
+        <span className="corner-rank">{displayRank}</span>
+        <span className="corner-suit" aria-hidden>{SUIT_SYMBOLS[suit]}</span>
       </div>
 
       <span className="sr-only">{rankLabel(rank)} {suit}</span>

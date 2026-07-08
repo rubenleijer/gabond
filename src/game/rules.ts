@@ -3,8 +3,8 @@ import { topCard } from './deck'
 import type { Card, Rank, Suit } from './types'
 import { SPECIAL_RANKS } from './types'
 
-export function effectiveSuit(top: Card, activeSuit: Suit | null): Suit {
-  return top.rank === '8' && activeSuit ? activeSuit : top.suit
+export function effectiveSuit(top: Card, _activeSuit: Suit | null): Suit {
+  return top.suit
 }
 
 export function isSpecialRank(rank: Rank): boolean {

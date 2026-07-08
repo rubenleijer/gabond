@@ -84,14 +84,20 @@ function advancePlayer(state: GameState, steps = 1): number {
   return index
 }
 
-function applyPenalty(state: GameState, playerIndex: number, reason: PenaltyReason): GameState {
+function applyPenaltyCards(
+  state: GameState,
+  playerIndex: number,
+  count: number,
+  reason: PenaltyReason,
+  extra: Partial<GameState> = {},
+): GameState {
   const players = state.players.map((p) => ({ ...p, hand: [...p.hand] }))
-  const pile = [...state.drawPile]
-
-  if (pile.length > 0) {
-    const { drawn, pile: rest } = drawFromPile(pile, 1)
+  let pile = [...state.drawPile]
+  const toDraw = Math.min(count, pile.length)
+  if (toDraw > 0) {
+    const { drawn, pile: rest } = drawFromPile(pile, toDraw)
     players[playerIndex].hand.push(...drawn)
-    state = { ...state, drawPile: rest }
+    pile = rest
   }
 
   const nextPlayerIndex = advancePlayer({ ...state, currentPlayerIndex: playerIndex }, 1)
@@ -99,19 +105,32 @@ function applyPenalty(state: GameState, playerIndex: number, reason: PenaltyReas
 
   return {
     ...state,
+    ...extra,
     players,
+    drawPile: pile,
     currentPlayerIndex: nextPlayerIndex,
     turnStartedAt: Date.now(),
     pendingSuitChoice: false,
     pendingCardId: null,
     drewSinceLastEight: true,
-    message: `${playerName} fick straffkort: ${reason.message}`,
+    message: `${playerName} fick ${toDraw} straffkort: ${reason.message}`,
     penaltyEvent: {
       playerId: players[playerIndex].id,
-      count: 1,
+      count: toDraw,
       seq: (state.penaltyEvent?.seq ?? 0) + 1,
     },
   }
+}
+
+function applyPenalty(state: GameState, playerIndex: number, reason: PenaltyReason): GameState {
+  return applyPenaltyCards(state, playerIndex, 1, reason)
+}
+
+function applyTwoStackViolation(state: GameState, playerIndex: number): GameState {
+  return applyPenaltyCards(state, playerIndex, 3, {
+    code: 'wrong_card',
+    message: 'Du måste lägga 2:a eller plocka straffkorten — 2:an är förbrukad.',
+  }, { drawStack: 0 })
 }
 
 function finishRound(state: GameState, winnerId: number): GameState {
@@ -155,7 +174,9 @@ function playCardOnPile(
   if (cardIndex === -1) return state
 
   const [card] = hand.splice(cardIndex, 1)
-  const discardPile = [...state.discardPile, card]
+  const playedCard =
+    card.rank === '8' && chosenSuit ? { ...card, suit: chosenSuit } : card
+  const discardPile = [...state.discardPile, playedCard]
 
   let direction = state.direction
   let drawStack = state.drawStack
@@ -215,7 +236,7 @@ function playCardOnPile(
       turnStartedAt: Date.now(),
       pendingSuitChoice: false,
       pendingCardId: null,
-      message: `${nextPlayer.name} måste lägga 2:a eller plocka ${drawStack} kort.`,
+      message: `${nextPlayer.name} måste lägga 2:a eller plocka ${drawStack} straffkort.`,
     }
   }
 
@@ -343,6 +364,10 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       const card = player.hand.find((c) => c.id === action.cardId)
       if (!card) return state
 
+      if (state.drawStack > 0 && card.rank !== '2') {
+        return applyTwoStackViolation(state, action.playerId)
+      }
+
       const validation = canPlayCard(
         card,
         player.hand,
@@ -393,7 +418,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           state,
           action.playerId,
           state.drawStack,
-          `${player.name} plockade ${state.drawStack} kort.`,
+          `${player.name} plockade ${state.drawStack} straffkort.`,
         )
       }
 
@@ -423,6 +448,10 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           code: 'out_of_turn',
           message: 'Du försökte gabonda när det inte var din tur.',
         })
+      }
+
+      if (state.drawStack > 0) {
+        return applyTwoStackViolation(state, action.playerId)
       }
 
       const elapsed = (Date.now() - state.turnStartedAt) / 1000
