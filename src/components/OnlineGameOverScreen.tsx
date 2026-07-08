@@ -12,23 +12,29 @@ export function OnlineGameOverScreen({ view, onNewGame, onLeave }: OnlineGameOve
 
   return (
     <section className="panel end-panel game-over">
-      <h2>Spelet är slut</h2>
-      <p className="loser-text">{loser?.name ?? 'Någon'} nådde 500 poäng och förlorade.</p>
+      <h2>{view.gameAborted ? 'Matchen avslutades' : 'Spelet är slut'}</h2>
+      <p className="loser-text">
+        {view.gameAborted
+          ? view.message
+          : `${loser?.name ?? 'Någon'} nådde 500 poäng och förlorade.`}
+      </p>
 
-      <ol className="final-standings">
-        {sorted.map((player, index) => (
-          <li key={player.id} className={player.id === view.loserId ? 'loser' : ''}>
-            <span>#{index + 1} {player.name}{player.isYou ? ' (du)' : ''}</span>
-            <strong>{player.score} poäng</strong>
-          </li>
-        ))}
-      </ol>
+      {!view.gameAborted && (
+        <ol className="final-standings">
+          {sorted.map((player, index) => (
+            <li key={player.id} className={player.id === view.loserId ? 'loser' : ''}>
+              <span>#{index + 1} {player.name}{player.isYou ? ' (du)' : ''}</span>
+              <strong>{player.score} poäng</strong>
+            </li>
+          ))}
+        </ol>
+      )}
 
       <div className="form-actions">
         <button type="button" className="btn ghost" onClick={onLeave}>
           Lämna rum
         </button>
-        {view.isHost && (
+        {view.isHost && !view.gameAborted && (
           <button type="button" className="btn primary" onClick={onNewGame}>
             Nytt spel (samma rum)
           </button>

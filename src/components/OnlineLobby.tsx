@@ -10,7 +10,7 @@ interface OnlineLobbyProps {
 }
 
 const DIFFICULTY_INFO: Record<Difficulty, { label: string; desc: string }> = {
-  easy: { label: 'Enkel', desc: '4 sekunder per drag' },
+  easy: { label: 'Enkel', desc: '5 sekunder per drag' },
   medium: { label: 'Medel', desc: '3 sekunder per drag' },
   hard: { label: 'Svår', desc: '2 sekunder per drag' },
 }

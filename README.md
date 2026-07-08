@@ -48,7 +48,7 @@ För att spela **över internet** behöver appen deployas. Se **[DEPLOY.md](./DE
 - **Specialkort:** Kung (byter håll), 3 (skip), 8 (byt färg), 2 (+2, staplas)
 - **Gabond** — summan på handen = översta kortets värde → lägg alla kort
 - **Straffkort:** 1 kort vid misstag
-- **Svårighetsgrader:** Enkel 4 s, Medel 3 s, Svår 2 s per drag
+- **Svårighetsgrader:** Enkel 5 s, Medel 3 s, Svår 2 s per drag
 - Först till **500 poäng** förlorar
 
 ## Teknik

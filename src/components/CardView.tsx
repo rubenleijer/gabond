@@ -1,5 +1,6 @@
 import type { Card, Suit } from '../game/types'
 import { SUIT_SYMBOLS } from '../game/types'
+import { CardFace } from './CardFace'
 
 interface CardViewProps {
   card: Card
@@ -11,23 +12,30 @@ interface CardViewProps {
 }
 
 export function CardView({ card, faceDown = false, selected, disabled, onClick, compact }: CardViewProps) {
-  const red = card.suit === 'hearts' || card.suit === 'diamonds'
-
   if (faceDown) {
-    return <div className={`card card-back ${compact ? 'compact' : ''}`} aria-hidden />
+    return (
+      <div
+        className={`card card-back ${compact ? 'compact' : ''}`}
+        aria-hidden
+        role={onClick ? 'button' : undefined}
+        onClick={onClick}
+        onKeyDown={onClick ? (e) => e.key === 'Enter' && onClick() : undefined}
+      />
+    )
   }
 
+  const Tag = onClick ? 'button' : 'div'
+
   return (
-    <button
-      type="button"
-      className={`card ${red ? 'red' : 'black'} ${selected ? 'selected' : ''} ${compact ? 'compact' : ''}`}
+    <Tag
+      type={onClick ? 'button' : undefined}
+      className={`card playing-card ${selected ? 'selected' : ''} ${compact ? 'compact' : ''}`}
       disabled={disabled}
       onClick={onClick}
       aria-label={`${card.rank} ${card.suit}`}
     >
-      <span className="card-rank">{card.rank}</span>
-      <span className="card-suit">{SUIT_SYMBOLS[card.suit]}</span>
-    </button>
+      <CardFace card={card} />
+    </Tag>
   )
 }
 

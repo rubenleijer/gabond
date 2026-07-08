@@ -105,15 +105,17 @@ io.on('connection', (socket) => {
 
   socket.on('leave_room', () => {
     const room = getRoomBySocket(socket.id)
-    leaveRoom(socket.id)
-    if (room) broadcastRoom(room)
+    const result = leaveRoom(socket.id)
+    const roomToBroadcast = result.room ?? room
+    if (roomToBroadcast) broadcastRoom(roomToBroadcast)
     socket.emit('state', null)
   })
 
   socket.on('disconnect', () => {
     const room = getRoomBySocket(socket.id)
-    leaveRoom(socket.id)
-    if (room) broadcastRoom(room)
+    const result = leaveRoom(socket.id)
+    const roomToBroadcast = result.room ?? room
+    if (roomToBroadcast) broadcastRoom(roomToBroadcast)
   })
 })
 

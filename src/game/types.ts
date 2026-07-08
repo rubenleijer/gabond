@@ -25,12 +25,18 @@ export interface Card {
 export type Difficulty = 'easy' | 'medium' | 'hard'
 
 export const DIFFICULTY_SECONDS: Record<Difficulty, number> = {
-  easy: 4,
+  easy: 5,
   medium: 3,
   hard: 2,
 }
 
 export const SPECIAL_RANKS: Rank[] = ['K', '8', '2', '3']
+
+export interface PenaltyEvent {
+  playerId: number
+  count: number
+  seq: number
+}
 
 export interface Player {
   id: number
@@ -59,6 +65,8 @@ export interface GameState {
   message: string
   pendingSuitChoice: boolean
   pendingCardId: string | null
+  penaltyEvent: PenaltyEvent | null
+  gameAborted: boolean
 }
 
 export type GameAction =

@@ -26,7 +26,7 @@ export default function App() {
   } = useOnlineGame()
 
   return (
-    <div className="app">
+    <div className={`app ${view?.lobbyStatus === 'playing' && view.isMyTurn ? 'app-my-turn' : ''}`}>
       <header className="app-header">
         <h1>Gabond</h1>
         <p className="tagline">104 kort · online · en spelare per enhet</p>

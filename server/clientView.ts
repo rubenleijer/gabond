@@ -50,6 +50,8 @@ export function buildClientView(
         ? 'Väntar på spelare — starta när alla är med.'
         : 'Väntar på att värden startar spelet.',
       pendingSuitChoice: false,
+      penaltyEvent: null,
+      gameAborted: false,
     }
   }
 
@@ -96,5 +98,7 @@ export function buildClientView(
     loserId: gameState.loserId,
     message: gameState.message,
     pendingSuitChoice: gameState.pendingSuitChoice && isMyTurn,
+    penaltyEvent: gameState.penaltyEvent,
+    gameAborted: gameState.gameAborted,
   }
 }

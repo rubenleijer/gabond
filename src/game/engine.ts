@@ -67,6 +67,8 @@ function createInitialRoundState(
     message: `${nextPlayers[0].name} börjar.`,
     pendingSuitChoice: false,
     pendingCardId: null,
+    penaltyEvent: null,
+    gameAborted: false,
   }
 }
 
@@ -104,6 +106,11 @@ function applyPenalty(state: GameState, playerIndex: number, reason: PenaltyReas
     pendingCardId: null,
     drewSinceLastEight: true,
     message: `${playerName} fick straffkort: ${reason.message}`,
+    penaltyEvent: {
+      playerId: players[playerIndex].id,
+      count: 1,
+      seq: (state.penaltyEvent?.seq ?? 0) + 1,
+    },
   }
 }
 
@@ -270,6 +277,8 @@ export function createInitialState(): GameState {
     message: 'Välj antal spelare och svårighetsgrad.',
     pendingSuitChoice: false,
     pendingCardId: null,
+    penaltyEvent: null,
+    gameAborted: false,
   }
 }
 

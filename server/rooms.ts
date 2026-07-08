@@ -108,22 +108,41 @@ export function joinRoom(socketId: string, code: string, name: string): Room | {
   return room
 }
 
-export function leaveRoom(socketId: string): void {
+export function leaveRoom(socketId: string): { aborted?: boolean; room?: Room } {
   const code = socketToRoom.get(socketId)
-  if (!code) return
+  if (!code) return {}
 
   const room = rooms.get(code)
   if (!room) {
     socketToRoom.delete(socketId)
-    return
+    return {}
   }
 
   const player = room.players.find((p) => p.socketId === socketId)
+  const playerName = player?.name ?? 'En spelare'
+  const wasInActiveGame =
+    room.gameState !== null &&
+    (room.gameState.phase === 'playing' || room.gameState.phase === 'roundEnd')
+
   if (player) player.connected = false
 
   if (room.hostSocketId === socketId) {
     const nextHost = room.players.find((p) => p.connected && p.socketId !== socketId)
     if (nextHost) room.hostSocketId = nextHost.socketId
+  }
+
+  if (wasInActiveGame && room.gameState) {
+    stopTick(room)
+    room.gameState = {
+      ...room.gameState,
+      phase: 'gameOver',
+      message: `${playerName} lämnade spelet. Matchen avslutades.`,
+      loserId: null,
+      roundWinnerId: null,
+      gameAborted: true,
+    }
+    socketToRoom.delete(socketId)
+    return { aborted: true, room }
   }
 
   const activeCount = room.players.filter((p) => p.connected).length
@@ -133,6 +152,7 @@ export function leaveRoom(socketId: string): void {
   }
 
   socketToRoom.delete(socketId)
+  return { room }
 }
 
 export function startGame(room: Room, socketId: string): { error?: string } {

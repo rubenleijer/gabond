@@ -6,7 +6,7 @@ interface SetupScreenProps {
 }
 
 const DIFFICULTY_INFO: Record<Difficulty, { label: string; seconds: number; desc: string }> = {
-  easy: { label: 'Enkel', seconds: 4, desc: '4 sekunder per drag' },
+  easy: { label: 'Enkel', seconds: 5, desc: '5 sekunder per drag' },
   medium: { label: 'Medel', seconds: 3, desc: '3 sekunder per drag' },
   hard: { label: 'Svår', seconds: 2, desc: '2 sekunder per drag' },
 }

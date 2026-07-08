@@ -32,4 +32,6 @@ export interface ClientGameView {
   loserId: number | null
   message: string
   pendingSuitChoice: boolean
+  penaltyEvent: { playerId: number; count: number; seq: number } | null
+  gameAborted: boolean
 }
